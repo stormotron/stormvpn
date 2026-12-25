@@ -1,4 +1,4 @@
-StormVPN version 0.1.2
+StormVPN version 0.1.4
 ============================
 Copyright (c) Netstorm, 2026
 
@@ -151,7 +151,7 @@ Optional parameters:\
 -r - limit the number of reconnections (0 - do not limit);\
 -x - use SOCKS5 proxy for connection (format: user:password@ip:port or ip:port);\
 -d - DSCP value for marking outgoing HTTP(s) connection (0-63).
--t - you can choose a connection protocol; the default is stormvpn, narnia is also available since 0.1.2.
+-t - you can choose a connection protocol; stormvpn (stormvpn-web_socket, stormvpn-grpc_stream, stormvpn-packet_up, stormvpn-packet_poll), narnia (since 0.1.2) or auto
 
 **Benchmarking**
 
@@ -185,6 +185,7 @@ Server environment variables:
 - HTTPS_PORT     - Port, default 443
 - URL            - String, default storm-vpn-endpoint
 - STANDALONE     - Boolean, default true
+- DNS_SERVERS    - String, Comma-separated DNS servers
 - CLIENT_TIMEOUT - Int, Timeout, default 30
 - SERIAL         - String, Serial, default demo
 - SERVER_CRT     - String, Server certificate, default selfsigned
@@ -274,7 +275,7 @@ Client environment variables:
 - INSECURE  - Boolean, default false
 - PROXY     - String, format: user:password@ip:port, no default value
 - DSCP      - Integer [0-63], no default value
-- PROTOCOL  - String, default stormvpn, narnia also available
+- PROTOCOL  - String, auto, stormvpn, narnia or stormvpn-<type>, default auto
 ```
 
 Starting client (without envs):
@@ -303,6 +304,20 @@ Without the correct key, the server operates in limited mode and can only accept
 Telegram: el_stormi
 
 **Updates:**
+
+* 0.1.4
+- Default transport is now auto in all clients. Profiles that already store a transport keep it. Note that auto may fall back to Narnia (ICMP), which is easy to tell apart from web traffic; choose stormvpn to use HTTP(S) only.
+- Moderate random padding of encrypted records (including Narnia), random handshake sizes and jittered keepalives.
+- The TLS ClientHello is split into two records inside the server name. If the handshake then fails for a reason other than the certificate, the client retries without splitting and remembers that for 15 minutes.
+- The X-Peer-Name, X-Client-Version and X-Session headers are replaced by cookies, and clients send a browser User-Agent. The TLS fingerprint is still that of Go or Android.
+- The server Docker image can run dnsmasq for the clients: set DNS_SERVERS (comma separated IP or IP#port). dnsmasq answers only on the interfaces of peers with link type ip in static mode; peers with ip in dynamic or full mode, bridge or none get no DNS.
+- The server URL may use any port.
+- The Android and Windows clients have a Use DNS option, on by default: the VPN gateway address is set as the DNS server. A DNS resolver must listen on the gateway (port 53, UDP and TCP), otherwise names do not resolve; turn the option off if there is none.
+- The Android client now checks that the server certificate matches the host name in the URL, unless Insecure is enabled.
+- Narnia packets now fit into the path MTU, and the keepalive timeout allows for jitter.
+
+* 0.1.3
+The transport option (-t in the Linux client, PROTOCOL in the Docker client, the transport list in the Windows and Android clients) has these values: stormvpn (default) - the client chooses the HTTP(S) transport automatically; narnia - ICMP; auto - every stormvpn transport first, then narnia (narnia is skipped when a proxy is configured); stormvpn-web_socket, stormvpn-grpc_stream, stormvpn-packet_up, stormvpn-packet_poll - one forced HTTP(S) transport without any fallback. With automatic choice the client remembers the working transport in memory only (nothing is written to disk; the choice expires after 15 minutes) and tries, in this order: (1) a standard WebSocket (RFC 6455: GET with Upgrade: websocket), which passes any proxy or CDN that supports WebSocket - the Nginx example below works as is; (2) grpc-stream, for proxies that support HTTP/2 but not WebSocket: one full-duplex HTTP/2 stream (a POST with content-type application/grpc whose request and response bodies stay open); (3) packet-up, for proxies that do not forward the Upgrade header: the server-to-client direction is a long streaming GET response (rotated every 45 seconds) and the client-to-server direction is a series of short POST requests on the same URL; (4) packet-poll, for proxies that buffer whole responses or cut long connections: the server-to-client direction is a pair of long-poll GET requests that return as soon as data is available (or empty after 20 seconds). A grpc-stream or packet transport is accepted only after the server has delivered a confirmation through the downlink, so a proxy that holds streaming responses or buffers request bodies is detected within a few seconds and the client falls through to the next transport. A transport that is established but drops within 45 seconds (not counting a disconnect requested by the user) is avoided for the next 15 minutes, as is a transport that failed to establish. Nginx settings: for grpc-stream use "listen 443 ssl http2;" and either "grpc_pass grpc://127.0.0.1:<http_port>;" (the server accepts HTTP/2 cleartext on its http_port) or "proxy_pass http://127.0.0.1:<http_port>;" with "proxy_http_version 1.1; proxy_request_buffering off;", and in both cases "client_max_body_size 0;" (otherwise Nginx cuts the stream after 1 MB) and read/send timeouts of an hour. For packet transports keep proxy_read_timeout at 60 seconds or more; the server sends X-Accel-Buffering: no, so Nginx streams the responses even with proxy_buffering enabled. A dead packet client is detected by client_timeout. The secret is no longer sent over the network, not even as a hash: the client and the server run a Noise NNpsk0 handshake (X25519, ChaCha20-Poly1305, SHA-256) with a key derived from the peer secret by Argon2id, and all tunnel traffic is encrypted end-to-end inside the HTTP(S) connection, so an HTTPS proxy or CDN in front of the server can no longer read it. The session parameters (link type, IP addresses and so on) are delivered inside the encrypted channel instead of HTTP headers. The server answers every unauthenticated or malformed request with a plain 404. A peer that reconnects with a valid handshake replaces its stale session instead of being rejected with 409. Narnia uses the same handshake: the client sends it in ICMP echo requests (retransmitted until the server answers), each session gets its own keys for each direction instead of a static key derived from peer+secret, and a client that loses the server (for example after a server restart) reconnects with a new handshake after three missed keepalives. The peer name is now required for every transport, including Narnia. The Windows client implements all four HTTP(S) transports; the Android client implements WebSocket, packet-up and packet-poll (no grpc-stream). Use long random secrets (at least 16 characters): a weak secret_key can be brute-forced offline from a captured handshake, and the server prints a warning for such secrets at startup. Note: in peers.conf the characters # and ; start a comment, so do not use them in secret_key.
 
 * 0.1.2
 Narnia protocol support added.
