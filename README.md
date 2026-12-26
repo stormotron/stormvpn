@@ -1,4 +1,4 @@
-StormVPN version 0.1.4
+StormVPN version 0.1.5
 ============================
 Copyright (c) Netstorm, 2026
 
@@ -70,6 +70,7 @@ mac_address=auto
 link_type=bridge:bridge1:bridge2
 link_quality=auto
 bridge_vlan=15:12
+; protocol=auto
 
 [test2]
 secret_key=test2key
