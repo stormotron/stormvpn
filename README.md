@@ -306,6 +306,11 @@ Telegram: el_stormi
 
 **Updates:**
 
+* 0.1.5
+- New peers.conf value protocol=auto, now the default: the peer may connect with either stormvpn or narnia. Only one of them can be active at a time, the other one is rejected. Use protocol=stormvpn to keep a peer off ICMP.
+- A reload now starts Narnia when the first Narnia or auto peer appears, so a restart is no longer needed.
+- The server now sends keepalives to StormVPN clients, and clients reconnect when the server stays silent for 45 seconds.
+
 * 0.1.4
 - Default transport is now auto in all clients. Profiles that already store a transport keep it. Note that auto may fall back to Narnia (ICMP), which is easy to tell apart from web traffic; choose stormvpn to use HTTP(S) only.
 - Moderate random padding of encrypted records (including Narnia), random handshake sizes and jittered keepalives.
