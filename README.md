@@ -1,4 +1,4 @@
-StormVPN version 0.1.5
+StormVPN version 0.1.6
 ============================
 Copyright (c) Netstorm, 2026
 
@@ -305,6 +305,12 @@ Without the correct key, the server operates in limited mode and can only accept
 Telegram: el_stormi
 
 **Updates:**
+
+## [0.1.6]
+
+### Changed
+- CG-NAT issues in 4G networks with Narnia were fixed.
+- MTU can be adjusted now for Narnia/Android.
 
 ## [0.1.5]
 
