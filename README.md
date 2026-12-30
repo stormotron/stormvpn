@@ -1,4 +1,4 @@
-StormVPN version 0.1.6
+StormVPN version 0.1.7
 ============================
 Copyright (c) Netstorm, 2026
 
@@ -152,7 +152,7 @@ Optional parameters:\
 -r - limit the number of reconnections (0 - do not limit);\
 -x - use SOCKS5 proxy for connection (format: user:password@ip:port or ip:port);\
 -d - DSCP value for marking outgoing HTTP(s) connection (0-63).
--t - you can choose a connection protocol; stormvpn (stormvpn-web_socket, stormvpn-grpc_stream, stormvpn-packet_up, stormvpn-packet_poll), narnia (since 0.1.2) or auto
+-t - you can choose a connection protocol; stormvpn (stormvpn-web_socket, stormvpn-grpc_stream, stormvpn-packet_up, stormvpn-packet_poll, stormvpn-get_poll), narnia (since 0.1.2) or auto
 
 **Benchmarking**
 
@@ -305,6 +305,18 @@ Without the correct key, the server operates in limited mode and can only accept
 Telegram: el_stormi
 
 **Updates:**
+
+## [0.1.7]
+
+### Added
+- New transport stormvpn-get_poll in the Linux, Windows and Android clients: only GET requests, uplink data is carried in cookies. The proxy or CDN must accept request headers of about 6 KB.
+
+### Changed
+- The peer name is no longer sent in HTTP(S) requests or in the Narnia hello: it is replaced by a random nonce with an HMAC keyed by the peer key.
+- The client version is sent as SV/<version> in the cv cookie, and the server logs a version mismatch.
+- On a user disconnect the client notifies the server, which removes the session at once instead of waiting for client_timeout.
+- All connections of one session go to the same server IP address when DNS returns several.
+- The Linux and Windows clients no longer write the proxy password to the log.
 
 ## [0.1.6]
 
